@@ -1,9 +1,8 @@
 import { Router, Request, Response } from 'express';
 import { ApiResponse } from '../types/index.js';
 
-const router = Router();
-
-router.get('/', (req: Request, res: Response) => {
+export const checkHealth = (req: Request, res: Response) => {
+    console.log('here');
     const response: ApiResponse = {
         success: true,
         data: {
@@ -13,6 +12,4 @@ router.get('/', (req: Request, res: Response) => {
         },
     };
     res.json(response);
-});
-
-export const healthRoutes = router;
+};
