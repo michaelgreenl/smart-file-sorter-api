@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { ApiResponse } from '../types/index.js';
+import { ApiResponse } from '../../types/index.js';
 
 export const errorHandler = (err: any, req: Request, res: Response, _next: NextFunction) => {
     console.error(err.stack);

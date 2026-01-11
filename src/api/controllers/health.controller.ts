@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { ApiResponse } from '../types/index.js';
+import { ApiResponse } from '../../types/index.js';
 
 export const checkHealth = (req: Request, res: Response) => {
     console.log('here');
