@@ -1,5 +1,5 @@
 import multer from 'multer';
-import { fileFilter } from '../../utils/fileFilter.util.js';
+import { fileFilter } from '../../utils/fileFilter.utils.js';
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
