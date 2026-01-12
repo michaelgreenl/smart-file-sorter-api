@@ -32,6 +32,7 @@ const runWorker = (file: any, req: Request) => {
 };
 
 export const upload = async (req: Request, res: Response) => {
+    console.log('here');
     if (!req.files || req.files.length === 0) return res.status(400).json({ error: 'No files' });
 
     const metadata = JSON.parse(req.body.fileMetadata || '{}');

@@ -1,11 +1,18 @@
 import cors from 'cors';
 
-const { FRONTEND_URL } = process.env;
+const getAllowedOrigins = () => {
+    const { FRONTEND_URL } = process.env;
+    return ['http://localhost:5173', 'http://localhost:5174', FRONTEND_URL].filter(Boolean) as string[];
+};
 
-const corsOpts = {
-    origin: FRONTEND_URL || 'http://localhost:5173',
+export const expressCorsOpts = {
+    origin: getAllowedOrigins(),
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'X-Requested-With'],
 };
 
-export default cors(corsOpts);
+export const socketCorsOpts = {
+    origin: getAllowedOrigins(),
+    methods: ['GET', 'POST'],
+    credentials: true,
+};

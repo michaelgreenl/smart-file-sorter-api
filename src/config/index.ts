@@ -1,8 +1,7 @@
-import cors from './cors.config.ts';
-import express from 'express';
-import routes from '../api/routes';
-import { errorHandler } from '../api/middleware/errorHandler.middleware.ts';
+import expressConfig from '../config/express.config.js';
+import routes from '../api/routes/index.js';
+import { errorHandler } from '../api/middleware/errorHandler.middleware.js';
 
-const config = [cors, express.json(), express.urlencoded({ extended: true }), routes, errorHandler];
+const config = [...expressConfig, routes, errorHandler];
 
 export default config;
