@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { Worker } from 'worker_threads';
 import { URL } from 'url';
 
-const runWorker = (file: any) => {
+const runWorker = (file: any, req: Request) => {
     return new Promise((resolve, reject) => {
         const workerPath = new URL('../../workers/fileProcessor.workers.ts', import.meta.url);
         const worker = new Worker(workerPath, {
@@ -14,13 +14,17 @@ const runWorker = (file: any) => {
             execArgv: ['--import', 'tsx/esm'],
         });
 
+        const socketId = req.body.socketId;
+        const io = req.app.get('socketio');
+
         worker.on('message', (result) => {
             console.log(`[Main Thread] Finished: ${result.file}`);
-            // TODO: Emit Socket.IO event here
+            io.to(socketId).emit('file-processed', result);
             resolve(result);
         });
 
         worker.on('error', reject);
+
         worker.on('exit', (code) => {
             if (code !== 0) reject(new Error(`Worker stopped with exit code ${code}`));
         });
@@ -30,10 +34,21 @@ const runWorker = (file: any) => {
 export const upload = async (req: Request, res: Response) => {
     if (!req.files || req.files.length === 0) return res.status(400).json({ error: 'No files' });
 
-    let files = (req.files as Express.Multer.File[]).map((file, index) => ({
-        ...file,
-        originalPath: req.body.filePaths?.[index],
-    }));
+    const metadata = JSON.parse(req.body.fileMetadata || '{}');
+
+    let files = (req.files as Express.Multer.File[])
+        .map((file, index) => {
+            const info = metadata[file.originalname];
+
+            if (!info) return null;
+
+            return {
+                ...file,
+                originalPath: info.originalPath,
+                originalname: info.name,
+            };
+        })
+        .filter((f) => f !== null);
 
     res.json({ message: `Queued ${files.length} files for processing.` });
 
@@ -45,7 +60,7 @@ export const upload = async (req: Request, res: Response) => {
             const file = queue.shift();
             if (file) {
                 try {
-                    await runWorker(file);
+                    await runWorker(file, req);
                 } catch (err) {
                     console.error(`Failed to process ${file.originalname}`, err);
                 }

@@ -1,5 +1,5 @@
 import multer from 'multer';
-import { fileFilter } from '../../utils/validators/fileFilter.validator.ts';
+import { fileFilter } from '../../utils/fileFilter.util.ts';
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -11,4 +11,4 @@ const storage = multer.diskStorage({
     },
 });
 
-export const upload = multer({ storage: storage, fileFilter }).array('documents');
+export const upload = multer({ storage, fileFilter }).array('documents');
