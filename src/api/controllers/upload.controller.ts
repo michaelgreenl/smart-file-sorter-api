@@ -1,26 +1,39 @@
 import { Request, Response } from 'express';
 import { Worker } from 'worker_threads';
 import { URL } from 'url';
+import { WorkerData, WorkerMessage } from '../../types/worker.types.js';
 
-const runWorker = (file: any, req: Request) => {
-    return new Promise((resolve, reject) => {
+interface UploadRequestBody {
+    fileMetadata?: string;
+    socketId: string;
+}
+
+const runWorker = (file: Express.Multer.File, req: Request<{}, {}, UploadRequestBody>) => {
+    return new Promise<WorkerMessage>((resolve, reject) => {
         const workerPath = new URL('../../workers/fileProcessor.workers.ts', import.meta.url);
+
+        const workerData: WorkerData = {
+            filePath: file.path,
+            originalName: file.originalname,
+            originalPath: (file as any).originalPath,
+        };
+
         const worker = new Worker(workerPath, {
-            workerData: {
-                filePath: file.path,
-                originalName: file.originalname,
-                originalPath: file.originalPath,
-            },
+            workerData,
             execArgv: ['--import', 'tsx/esm'],
         });
 
         const socketId = req.body.socketId;
         const io = req.app.get('socketio');
 
-        worker.on('message', (result) => {
+        worker.on('message', (result: WorkerMessage) => {
             console.log(`[Main Thread] Finished: ${result.file}`);
-            io.to(socketId).emit('file-processed', result);
-            resolve(result);
+            if (result.status === 'success') {
+                io.to(socketId).emit('file-processed', result);
+                resolve(result);
+            } else {
+                reject(new Error(result.error));
+            }
         });
 
         worker.on('error', reject);
@@ -31,14 +44,15 @@ const runWorker = (file: any, req: Request) => {
     });
 };
 
-export const upload = async (req: Request, res: Response) => {
-    console.log('here');
-    if (!req.files || req.files.length === 0) return res.status(400).json({ error: 'No files' });
+export const upload = async (req: Request<{}, {}, UploadRequestBody>, res: Response) => {
+    if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
+        return res.status(400).json({ error: 'No files or invalid upload format' });
+    }
 
     const metadata = JSON.parse(req.body.fileMetadata || '{}');
 
     let files = (req.files as Express.Multer.File[])
-        .map((file, index) => {
+        .map((file) => {
             const info = metadata[file.originalname];
 
             if (!info) return null;
@@ -49,7 +63,7 @@ export const upload = async (req: Request, res: Response) => {
                 originalname: info.name,
             };
         })
-        .filter((f) => f !== null);
+        .filter((f): f is Express.Multer.File & { originalPath: string } => f !== null);
 
     res.json({ message: `Queued ${files.length} files for processing.` });
 

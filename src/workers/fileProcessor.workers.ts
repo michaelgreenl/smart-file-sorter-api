@@ -1,8 +1,9 @@
 import { parentPort, workerData } from 'worker_threads';
 import fs from 'fs/promises';
 import crypto from 'crypto';
+import { WorkerData } from '../types/worker.types.js';
 
-const { filePath, originalName, originalPath } = workerData;
+const { filePath, originalName, originalPath } = workerData as WorkerData;
 
 async function processFile() {
     try {
