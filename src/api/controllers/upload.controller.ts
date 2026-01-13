@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { Worker } from 'worker_threads';
 import { URL } from 'url';
-import { WorkerData, WorkerMessage } from '../../types/worker.types.js';
+import type { WorkerData, WorkerMessage } from '../../types/worker.types.js';
 
 interface UploadRequestBody {
     fileMetadata?: string;
